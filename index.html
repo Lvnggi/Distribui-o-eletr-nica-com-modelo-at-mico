@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Simulador Quântico — Distribuição Eletrônica</title>
+  <meta name="description" content="Simulador interativo de distribuição eletrônica atômica com visualização 2D e 3D do modelo de Bohr, baseado no Diagrama de Linus Pauling."/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+  <div class="stars" id="stars"></div>
+  <div class="nebula"></div>
+
+  <header class="header">
+    <div class="header-inner">
+      <div class="logo-area">
+        <span class="logo-icon">⚛</span>
+        <div>
+          <h1 class="logo-title">Simulador Quântico</h1>
+          <p class="logo-sub">Distribuição Eletrônica Atômica</p>
+        </div>
+      </div>
+      <p class="header-desc">Baseado no Diagrama de Linus Pauling · Princípio de Aufbau</p>
+    </div>
+  </header>
+
+  <main class="main-layout">
+
+    <!-- ===== LEFT: INPUT + RESULTS ===== -->
+    <section class="panel panel-left">
+
+      <!-- Input Card -->
+      <div class="card input-card">
+        <label class="input-label" for="electronInput">
+          <span class="label-icon">🔬</span> Número de Elétrons
+        </label>
+        <div class="input-row">
+          <input
+            type="number"
+            id="electronInput"
+            class="electron-input"
+            min="1"
+            max="118"
+            placeholder="1 – 118"
+            autocomplete="off"
+          />
+          <button id="calcBtn" class="calc-btn" onclick="calculate()">
+            <span>Calcular</span>
+            <span class="btn-icon">→</span>
+          </button>
+        </div>
+        <div class="input-hint">Insira um inteiro de 1 a 118 (Hidrogênio ao Oganessônio)</div>
+        <div id="errorMsg" class="error-msg hidden"></div>
+
+        <!-- Quick-access elements -->
+        <div class="quick-access">
+          <span class="qa-label">Acesso rápido:</span>
+          <div class="qa-pills">
+            <button class="pill" onclick="setEl(1)">H (1)</button>
+            <button class="pill" onclick="setEl(2)">He (2)</button>
+            <button class="pill" onclick="setEl(6)">C (6)</button>
+            <button class="pill" onclick="setEl(8)">O (8)</button>
+            <button class="pill" onclick="setEl(11)">Na (11)</button>
+            <button class="pill" onclick="setEl(17)">Cl (17)</button>
+            <button class="pill" onclick="setEl(26)">Fe (26)</button>
+            <button class="pill" onclick="setEl(79)">Au (79)</button>
+            <button class="pill" onclick="setEl(92)">U (92)</button>
+            <button class="pill" onclick="setEl(118)">Og (118)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Results -->
+      <div id="results" class="results hidden">
+
+        <!-- Valence highlight -->
+        <div class="card valence-card">
+          <div class="valence-header">
+            <span class="valence-icon">✦</span>
+            <span class="valence-title">Camada de Valência</span>
+          </div>
+          <div class="valence-body">
+            <span id="valenceLayer" class="valence-layer"></span>
+            <div class="valence-electrons-wrap">
+              <span id="valenceCount" class="valence-count"></span>
+              <span class="valence-e-label">elétron(s)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Layers distribution -->
+        <div class="card">
+          <h2 class="section-title">
+            <span class="section-icon">🌐</span> Distribuição por Camadas
+          </h2>
+          <div id="layersList" class="layers-list"></div>
+        </div>
+
+        <!-- Sublevel configuration -->
+        <div class="card">
+          <h2 class="section-title">
+            <span class="section-icon">🔷</span> Configuração Eletrônica (Subníveis)
+          </h2>
+          <div id="configDisplay" class="config-display"></div>
+          <div class="config-order-label">Ordem de preenchimento — Diagrama de Pauling</div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ===== RIGHT: ATOM VISUALIZER ===== -->
+    <section class="panel panel-right">
+      <div class="card atom-card">
+        <!-- Tab Toggle -->
+        <div class="vis-tabs">
+          <button class="vis-tab active" id="tab2d" onclick="switchVisTab('2d')">
+            <span class="tab-icon">◎</span> 2D
+          </button>
+          <button class="vis-tab" id="tab3d" onclick="switchVisTab('3d')">
+            <span class="tab-icon">◆</span> 3D
+          </button>
+        </div>
+
+        <!-- 2D View -->
+        <div class="vis-panel active" id="panel2d">
+          <h2 class="section-title atom-vis-title">
+            <span class="section-icon">🔭</span> Modelo de Bohr — Visualização 2D
+          </h2>
+          <div class="svg-wrapper" id="svgWrapper">
+            <svg id="atomSvg" viewBox="0 0 500 500" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <radialGradient id="nucGrad" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#ffffff"/>
+                  <stop offset="40%" stop-color="#a78bfa"/>
+                  <stop offset="100%" stop-color="#6d28d9"/>
+                </radialGradient>
+                <filter id="glow">
+                  <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+                  <feMerge>
+                    <feMergeNode in="coloredBlur"/>
+                    <feMergeNode in="SourceGraphic"/>
+                  </feMerge>
+                </filter>
+                <filter id="electronGlow">
+                  <feGaussianBlur stdDeviation="2.5" result="coloredBlur"/>
+                  <feMerge>
+                    <feMergeNode in="coloredBlur"/>
+                    <feMergeNode in="SourceGraphic"/>
+                  </feMerge>
+                </filter>
+                <filter id="orbitGlow">
+                  <feGaussianBlur stdDeviation="1" result="coloredBlur"/>
+                  <feMerge>
+                    <feMergeNode in="coloredBlur"/>
+                    <feMergeNode in="SourceGraphic"/>
+                  </feMerge>
+                </filter>
+              </defs>
+              <!-- Static placeholder -->
+              <text x="250" y="240" text-anchor="middle" fill="#4b5563" font-family="Inter" font-size="14">
+                ⚛ Insira o número de elétrons
+              </text>
+              <text x="250" y="262" text-anchor="middle" fill="#374151" font-family="Inter" font-size="12">
+                para visualizar o átomo
+              </text>
+            </svg>
+          </div>
+          <div id="atomLegend" class="atom-legend hidden">
+            <div class="legend-item"><span class="legend-dot nucleus-dot"></span> Núcleo</div>
+            <div class="legend-item" id="legendOrbits"><span class="legend-line"></span> Órbitas</div>
+            <div class="legend-item" id="legendElectrons"><span class="legend-dot electron-dot"></span> Elétrons</div>
+          </div>
+        </div>
+
+        <!-- 3D View -->
+        <div class="vis-panel" id="panel3d">
+          <h2 class="section-title atom-vis-title">
+            <span class="section-icon">🌌</span> Modelo de Bohr — Visualização 3D
+          </h2>
+          <div class="canvas-wrapper" id="canvasWrapper">
+            <canvas id="atom3dCanvas"></canvas>
+            <div class="canvas-placeholder" id="canvas3dPlaceholder">
+              <span class="placeholder-icon">◆</span>
+              <span>Insira o número de elétrons<br/>para visualizar o átomo em 3D</span>
+            </div>
+          </div>
+          <div id="atomLegend3d" class="atom-legend hidden">
+            <div class="legend-item"><span class="legend-dot nucleus-dot"></span> Núcleo</div>
+            <div class="legend-item"><span class="legend-line"></span> Órbitas</div>
+            <div class="legend-item"><span class="legend-dot electron-dot"></span> Elétrons</div>
+          </div>
+          <div class="canvas-hint">🖱️ Arraste para rotacionar · Scroll para zoom</div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    <p>Simulador Quântico · Linus Pauling &amp; Princípio de Aufbau · Elementos Z = 1–118</p>
+  </footer>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="script.js"></script>
+  <script src="atom3d.js"></script>
+</body>
+</html>
